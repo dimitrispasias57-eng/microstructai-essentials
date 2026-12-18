@@ -1,0 +1,32 @@
+MICROSTRUCTAI ESSENTIALS    |    Sample library
+
+Start with Cell-X100.png. The app includes one-click versions of every example.
+These files are for teaching and software checks. They do not establish clinical accuracy.
+
+1   SINGLE CELL
+Cell-X100.png is a near-round example. Compare its outline with the elongated Cell-X010.png.
+The eight Cell PNGs are native 96 by 96 pixel grayscale crops. They come from the original public microscope fields, with the selected cell centred. No scaling was applied. These wider crops differ from the small DPC archive images with matching case codes.
+Look for missing tips and any overlap with another cell before using a measurement.
+
+Source: Shrestha, Li, Prakash, Merkeley, Kapoor, Pande and Stoeber, erythroSight (2024), FRDR.
+https://doi.org/10.20383/103.0916
+Licensed CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+Changes include centre cropping, grayscale storage of identical channels and anonymous filenames.
+These are examples, not human-drawn references or independent validation data.
+
+2   RECORDING
+Clustering.mp4 is a computer-generated example with 24 frames at 3 frames per second.
+Watch the discs come together. Compare early and late highlighted spaces.
+The recording is synthetic. It has no biological meaning or camera calibration.
+A missing aggregation score demonstrates the quality checks.
+
+3   STRUCTURE
+Particles.png has seven dark shapes on a light background. Choose Dark.
+Fibres.png contains bright intersecting lines. Choose Light.
+The lines can form one connected region even though many individual lines are visible.
+Both images were generated for practice.
+
+4   MASK COMPARISON
+Use Prediction.png as the proposed mask and Reference.png as the reference.
+The white ovals are intentionally offset. Expect about 87 percent Dice overlap.
+Both are synthetic. Look for extra pixels on the right and missed pixels on the left.
