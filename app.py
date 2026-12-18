@@ -8,7 +8,6 @@ from pathlib import Path
 import re
 import streamlit as st
 from streamlit.components.v1 import declare_component
-import engine
 
 st.set_page_config(page_title="MicroStructAI Essentials", layout="wide",
                    initial_sidebar_state="collapsed")
@@ -23,6 +22,8 @@ essentials = declare_component("essentials", path=str(Path(__file__).parent / "w
 
 
 def compute(request):
+    # Keep samples and the guide independent of the first model load.
+    import engine
     mode = request["mode"]
     limit = {"cell": 1, "structure": 8, "compare": 8, "movie": 32}[mode] * 1048576
     items = request["files"]
