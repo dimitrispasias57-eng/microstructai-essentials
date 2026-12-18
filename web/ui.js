@@ -24,7 +24,7 @@ function clean(){
 function page(content,nav='home'){
  root.innerHTML=content;
  document.querySelectorAll('nav button').forEach(el=>{el.classList.toggle('current',el.dataset.nav===nav);if(el.dataset.nav===nav)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')});
- window.scrollTo(0,0);
+ $('#viewport').scrollTo(0,0);
 }
 function home(){
  page(`<section class="hero"><div><div class="eyebrow">Guided example · 2 minutes</div>
@@ -119,7 +119,7 @@ function plot(){
  return `<svg class="chart" viewBox="0 0 550 122" preserveAspectRatio="none" role="img" aria-label="Gap coverage over time"><g stroke="#d7e3de"><path d="M40 10H535 M40 54H535 M40 98H535"/></g><g fill="#4a6665" font-size="12"><text x="0" y="15">${max.toFixed(0)}%</text><text x="14" y="99">0%</text><text x="40" y="119">0 s</text><text x="535" text-anchor="end" y="119">${format(data[last].t)} s</text></g><path fill="#d9eee8" d="M40 98 L${data.map((r,i)=>pos(i).join(' ')).join(' L')} L535 98Z"/><polyline fill="none" stroke="#146d60" stroke-width="2.6" points="${data.map((r,i)=>pos(i).join(',')).join(' ')}"/><circle cx="${pos(state.i)[0]}" cy="${pos(state.i)[1]}" r="5" fill="#d67832" stroke="white" stroke-width="2"/></svg>`;
 }
 function move(i){
- state.i=i;
+ state.i=i;setMaskDownload();
  $('#images').innerHTML=panes();$('#data').innerHTML=metrics();$('#position').textContent=frameLabel();$('#graph').innerHTML=plot();$('#slider').value=i;
 }
 function inspect(){
@@ -146,10 +146,11 @@ function inspect(){
  ${done?`<section class="result" id="results"><div class="between"><h2>${k?'Practice results':'Results'}</h2>${movie?'<span class="small">Values follow the selected frame</span>':''}</div>
  <div id="data">${metrics()}</div>
  <p>${pair?'Overlap depends on the quality of the reference. It does not prove biological accuracy.':movie?'The chart shows the full recording. Only available aggregation scores appear in the CSV. These results cannot establish physical aggregation strength.':k?'These are saved sample measurements for learning only. No human review has been recorded.':('Reviewed by '+esc(r.meta.review.code)+' · '+esc(r.meta.review.utc))}</p>
- <div class="actions noprint"><button class="primary" id="csv">Save ${movie?'all frames · ':''}CSV ↓</button><button class="secondary" id="save">Save ${pair?'overlap map':movie?'frame mask':'mask'} ↓</button><button class="secondary" id="print">Print report</button><button class="link" data-nav="home">Start over</button></div></section>`:''}
+ <div class="actions noprint"><a class="primary" id="csv" download>Save ${movie?'all frames · ':''}CSV ↓</a><a class="secondary" id="save" download>Save ${pair?'overlap map':movie?'frame mask':'mask'} ↓</a><button class="secondary" id="print">Print report</button><button class="link" data-nav="home">Start over</button></div></section>`:''}
  <details><summary>About this analysis</summary><p>${t.lead}</p><p>Method · ${({cell:'Native RBC v1.1 model. A proposed outline can be wrong even without a warning.',structure:'Otsu brightness threshold on grayscale intensity · '+p+' foreground · 40 px² minimum.',movie:'Standard RBC Gap Mode · default USB preset · original video timestamps. No camera-specific scale.',compare:'Pixel-by-pixel binary overlap. There is no automatic alignment.'})[m]}</p><p class="small">Original input SHA-256 · ${r.meta.sha256.join(' · ')}</p></details>
  ${k?credit:''}
  <dialog><div class="between"><b id="zoomlabel"></b><button id="close" class="secondary">Close ×</button></div><img id="large" alt="Enlarged inspection view"></dialog>`);
+ if(done){csv();setMaskDownload()}
  if(movie)$('#slider').oninput=e=>{stop();move(+e.target.value)};
  if($('#approve'))$('#approve').onsubmit=e=>{
    e.preventDefault();run(++rev,{inspected:$('#ok').checked,grade:'GOOD',code:$('#review').value,utc:new Date().toISOString(),mask:r.meta.mask_sha256,source:r.meta.sha256[0]});
@@ -158,14 +159,21 @@ function inspect(){
    $('#approve')?.remove();$('#results')?.remove();$('#practiceNext')?.remove();$('#status').innerHTML='<div class="hint">Select Update selection to view the new outline.</div>';
  };
 }
-function save(url,name){const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove()}
+function setMaskDownload(){
+ const link=$('#save');
+ link.href=current().pics[state.m==='compare'?2:1];
+ link.download=(state.k?'practice_':'cloud_')+state.m+'_'+(state.i+1)+'.png';
+ link.onclick=()=>stop();
+}
 function csv(){
  const {m,r,k}=state,meta=r.meta,key=k?'practice_'+k:'cloud_'+m;
  const rows=[['mode','source','status','reviewer','utc','frame','time_s',...tasks[m].metrics.map(([name,unit])=>name+(unit?' ('+unit+')':'')),'source_sha256','mask_sha256','quality_messages','settings']];
  (r.frames||[r]).forEach((x,i)=>rows.push([m,k||'cloud',k?'PRACTICE_ONLY':meta.review?'REVIEWED_GOOD':'EXPLORATORY',meta.review?.code||'',meta.review?.utc||'',r.frames?i+1:'',x.t??'',...x.values,meta.sha256.join(' '),meta.mask_sha256||'',r.warnings.join(' '),JSON.stringify(meta.settings||meta.model||{})]));
  const quote=x=>'"'+String(x??'').replace(/"/g,'""')+'"';
  const content=rows.map(row=>row.map(quote).join(',')).join('\r\n');
- const url=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}));save(url,key+'.csv');setTimeout(()=>URL.revokeObjectURL(url),2000)
+ const link=$('#csv');
+ link.download=key+'.csv';
+ link.href='data:text/csv;charset=utf-8,'+encodeURIComponent(content);
 }
 document.addEventListener('click',e=>{
  const el=e.target.closest('button');if(!el)return;
@@ -187,8 +195,6 @@ document.addEventListener('click',e=>{
     if(clock){stop();break}
     if(state.i===state.r.frames.length-1)move(0);
     el.textContent='Pause';clock=setInterval(()=>{if(state.i+1>=state.r.frames.length){stop();return}move(state.i+1)},Math.max(100,Math.min(1500,1000/state.r.fps)));break;
-   case 'csv':csv();break;
-   case 'save':stop();save(current().pics[state.m==='compare'?2:1],(state.k?'practice_':'cloud_')+state.m+'_'+(state.i+1)+'.png');break;
    case 'print':stop();window.print();break;
  }
 });
